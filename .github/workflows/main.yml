@@ -6,11 +6,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip project
+      - name: Unzip and fix settings
         run: |
           unzip -o MTV.zip
-          ls -la
-          find . -maxdepth 3 -name "settings.gradle*" -o -maxdepth 3 -name "build.gradle*"
+          cat > MTV/settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "MTV"
+          include ':app'
+          EOF
+          cat MTV/settings.gradle
 
       - uses: actions/setup-java@v4
         with:
@@ -22,13 +39,10 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build APK
-        run: |
-          DIR=$(dirname $(find . -name "settings.gradle*" | head -n 1))
-          echo "Project folder: $DIR"
-          cd "$DIR"
-          gradle assembleDebug --no-daemon
+        working-directory: MTV
+        run: gradle assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
           name: MTV-APK
-          path: '**/app/build/outputs/apk/debug/*.apk'
+          path: 'MTV/app/build/outputs/apk/debug/*.apk'
